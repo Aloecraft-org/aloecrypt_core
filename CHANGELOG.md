@@ -32,6 +32,10 @@ the bindings, and the release ships the .wasm next to them.
   userinfo, a port or `.`/`..` path segments is now rejected rather than
   normalized; everything the old parser accepted otherwise parses to the
   same credential.
+- Dependencies move off release candidates: argon2 0.6.0, blake2
+  0.11.0, sha3 0.12, sha2 0.11.3. HMAC over SHA3-256 and Keccak-256
+  now uses `hmac::SimpleHmac`, which sha3 0.12 requires; its output is
+  identical and is now pinned against an independent implementation.
 
 ### Fixed
 
@@ -39,6 +43,11 @@ the bindings, and the release ships the .wasm next to them.
   the minimal profile promises none. ml-kem, sha1, sha2, hmac and digest
   enabled `alloc` through their default features, and recovery hashed
   through a `Vec`. It now links with no allocator, and CI checks that.
+- ml-kem 0.3.4 and ml-dsa 0.1.2 bring upstream's side-channel fixes:
+  ml-kem no longer indexes a table by secret data when sampling, and
+  ml-dsa fixes constant-time issues and returns an error instead of
+  panicking when signing exhausts rejection sampling. Keys, signatures
+  and ciphertexts are unchanged, and so is stack use.
 
 
 ## [0.1.0] - 2026-11-01

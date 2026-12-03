@@ -10,11 +10,11 @@ fn _make_rng() -> impl CryptoRngCore {
     AloeRng::new(seed)
 }
 
-use hmac::{Hmac, KeyInit, Mac};
+use hmac::{KeyInit, Mac, SimpleHmac};
 use sha3::{Keccak256, Sha3_256};
 
-type HmacShake256 = Hmac<Keccak256>;
-type HmacSha3_256 = Hmac<Sha3_256>;
+type HmacShake256 = SimpleHmac<Keccak256>;
+type HmacSha3_256 = SimpleHmac<Sha3_256>;
 
 use aloecrypt_core::dsa_api::*;
 use aloecrypt_core::hash::*;
