@@ -59,7 +59,7 @@ pub fn password_encrypt_next_chunk(
 
     use chacha20poly1305::{
         ChaCha20Poly1305, Nonce,
-        aead::{AeadInPlace, KeyInit},
+        aead::{AeadInOut, KeyInit},
     };
 
     let offset = (cipher.counter as u64 + 1) * cipher.chunk_sz;
@@ -68,15 +68,15 @@ pub fn password_encrypt_next_chunk(
     let (data_part, tag_part) = next_chunk.split_at_mut(PASSWORD_CIPHER_CHUNK_SZ);
     data_part.copy_from_slice(&chunk);
 
-    let aead = ChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(&cipher.key));
-    let nonce = Nonce::from_slice(&current_nonce);
+    let aead = ChaCha20Poly1305::new((&cipher.key).into());
+    let nonce = Nonce::from(current_nonce);
 
-    // Cannot fail: encrypt_in_place_detached only errors when the buffer
+    // Cannot fail: encrypt_inout_detached only errors when the buffer
     // exceeds the AEAD's maximum length, and the chunk is a fixed
     // PASSWORD_CIPHER_CHUNK_SZ. Unlike decryption there is no
     // attacker-controlled path to this.
     let tag = aead
-        .encrypt_in_place_detached(nonce, b"", data_part)
+        .encrypt_inout_detached(&nonce, b"", data_part.into())
         .expect("chunk is a fixed size below the ChaCha20-Poly1305 limit");
     tag_part.copy_from_slice(&tag);
 
@@ -104,8 +104,8 @@ pub fn password_decrypt_next_chunk(
     let mut next_chunk = EMPTY_PASSWORD_UNENCRYPTED_CHUNK;
 
     use chacha20poly1305::{
-        ChaCha20Poly1305, Nonce,
-        aead::{AeadInPlace, KeyInit},
+        ChaCha20Poly1305, Nonce, Tag,
+        aead::{AeadInOut, KeyInit},
     };
 
     let offset = (cipher.counter as u64 + 1) * cipher.chunk_sz;
@@ -123,13 +123,16 @@ pub fn password_decrypt_next_chunk(
     let (data_part, tag_part) = chunk.split_at(PASSWORD_CIPHER_CHUNK_SZ);
     next_chunk.copy_from_slice(data_part);
 
-    let aead = ChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(&cipher.key));
-    let nonce = Nonce::from_slice(&current_nonce);
+    let aead = ChaCha20Poly1305::new((&cipher.key).into());
+    let nonce = Nonce::from(current_nonce);
 
     // Reachable with a wrong password or altered ciphertext. Returning an
     // error rather than panicking matters especially under panic = "abort",
     // where this would otherwise take the whole module down.
-    aead.decrypt_in_place_detached(nonce, b"", &mut next_chunk, tag_part.into())
+    let Ok(tag) = Tag::try_from(tag_part) else {
+        return Err(StatusCode(StatusCode::BadEncoding));
+    };
+    aead.decrypt_inout_detached(&nonce, b"", (&mut next_chunk[..]).into(), &tag)
         .map_err(|_| StatusCode(StatusCode::AuthFailed))?;
 
     cipher.counter = match is_done != 0 {

@@ -483,8 +483,9 @@ which every generated struct does.
 Removing `Copy` is the prerequisite; the wipe itself is still future work.
 `zeroize` remains a to-be-added dependency of the identity layer (section 5),
 and the Var types inside `OtpCredential` are still `Copy` at their own
-level. (`zeroize` and `subtle` are already in the tree transitively via
-`chacha20poly1305` — RustCrypto wipes its own internal key material.) The
+level. (`zeroize` is already in the tree through `chacha20poly1305`'s
+`zeroize` feature, which makes the cipher wipe its own key copy on drop.
+`subtle` is not: RustCrypto has moved to `ctutils`.) The
 recovery MAC comparison, previously a variable-time `assert_eq!`, is now a
 dependency-free constant-time fold — see section 16.
 

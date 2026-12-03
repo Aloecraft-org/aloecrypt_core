@@ -224,6 +224,53 @@ fn decrypt_all(ciphertext: &[u8], plain_len: usize, key_byte: u8) -> Result<Vec<
     Ok(out)
 }
 
+// Pinned against pycryptodome's ChaCha20-Poly1305 for two consecutive chunks,
+// so the per-chunk nonce (counter XOR caller nonce) is checked along with the
+// AEAD itself. The tag covers the whole chunk, so the first 16 bytes plus the
+// tag pin all of it.
+#[test]
+fn password_chunks_match_an_independent_implementation() {
+    let expected: [([u8; 16], [u8; 16]); 2] = [
+        (
+            [
+                0xbe, 0x3b, 0xb9, 0x95, 0xa6, 0x4c, 0xc7, 0xe7, 0x9f, 0x2a, 0x4c, 0x7a, 0x82, 0xa5,
+                0xe6, 0x93,
+            ],
+            [
+                0x46, 0x35, 0x3c, 0xd8, 0xc7, 0x12, 0x57, 0xb3, 0x35, 0xca, 0xc5, 0x45, 0xd5, 0xd7,
+                0x86, 0x01,
+            ],
+        ),
+        (
+            [
+                0xad, 0x63, 0x6e, 0x2b, 0xc4, 0x44, 0x2c, 0xaa, 0x3e, 0xd0, 0x61, 0x03, 0xdd, 0xe2,
+                0xc9, 0x3f,
+            ],
+            [
+                0x37, 0x44, 0xd4, 0xea, 0xc7, 0xae, 0x43, 0x0f, 0xdf, 0x36, 0x75, 0x16, 0xb4, 0x30,
+                0x4b, 0x8d,
+            ],
+        ),
+    ];
+    let plain = [0x42u8; PASSWORD_CIPHER_CHUNK_SZ];
+    let mut cipher = PasswordCipher::new(
+        &[0u8; 4 * PASSWORD_CIPHER_CHUNK_SZ],
+        [7u8; PBKDF_KEY_SZ],
+        [9u8; PASSWORD_NONCE_SZ],
+    );
+    for (counter, (head, tag)) in expected.iter().enumerate() {
+        let result = password_encrypt_next_chunk(plain, cipher);
+        let chunk = result.next_chunk;
+        assert_eq!(&chunk[..16], head, "chunk {counter} ciphertext");
+        assert_eq!(
+            &chunk[PASSWORD_CIPHER_CHUNK_SZ..],
+            tag,
+            "chunk {counter} tag"
+        );
+        cipher = result.cipher;
+    }
+}
+
 #[test]
 fn password_cipher_roundtrips_across_sizes() {
     for len in [1usize, 100, 511, 512, 513, 1024, 2000] {
