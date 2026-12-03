@@ -23,6 +23,11 @@ the bindings, and the release ships the .wasm next to them.
   malformed request is answered `BadEncoding` with no payload.
 - `MlDsa44Verifier` and `MlDsa87Verifier` now expose `verify` to the
   bindings; only the 65 verifier did before.
+- The opt-in `xwing` feature: the X-Wing hybrid KEM (ML-KEM-768 plus
+  X25519) as a Rust API in `aloecrypt_core::xwing`, tested against the
+  draft's vectors. It is the crate's only classical code, off by
+  default and not yet in the bindings. It adds about 7.4 KB of flash
+  beside ML-KEM-768 on a Cortex-M33.
 
 ### Changed
 

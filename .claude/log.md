@@ -22,3 +22,15 @@ request, as earlier code PRs did.
 Step 1 done: wire output (ML-DSA 44/65/87 keys and signatures, ML-KEM-768
 keys, ciphertext and secret) byte-identical to main for fixed seeds; stack
 unchanged within 1 KB; local mirror of the Rust CI jobs green.
+
+Step 2 done: PR #19 (chacha20poly1305 0.11, stacked on #18). 0.11 makes the
+cipher's key wipe opt-in; enabled its `zeroize` feature to keep it.
+
+Step 3: X-Wing on `claude/project-thread-gk4qrh-3`, stacked on #18 because
+x-wing needs sha3 0.12. Learned: x-wing 0.1.1's `zeroize` feature takes
+`zeroize` with default features (alloc), so it is left off; the noalloc guard
+catches it if turned on. Flash on thumbv8m: X-Wing +7.4 KB beside ML-KEM-768.
+Stack (x86-64): X-Wing ~66 KB; ML-KEM-768 probe rises 47 -> 52 KB with the
+feature on. Measurement crate lived in the session scratchpad only.
+Next: schema support for feature-gated exports, if the owner wants X-Wing on
+the wire.

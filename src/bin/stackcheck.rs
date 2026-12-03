@@ -28,6 +28,8 @@
 //     ml-dsa-44   keygen + sign + verify                 ~175 KB
 //     ml-dsa-65   keygen + sign + verify                 ~274 KB
 //     ml-dsa-87   keygen + sign + verify                 ~425 KB
+//     x-wing      keygen + encapsulate + decapsulate      ~66 KB (opt-in:
+//                 --features xwing; ML-KEM-768 itself measures ~52 KB then)
 //
 // The upgrade from ml-dsa 0.1.0-rc.8 moved these by 3% at most (283 -> 274 KB
 // for ml-dsa-65). Upstream now holds the expanded signing key behind MaybeBox,
@@ -70,6 +72,9 @@ const BUDGET: &[(&str, usize, usize)] = &[
     ("dsa65", 352 * KB, 274 * KB),
     ("dsa87", 528 * KB, 425 * KB),
     PBKDF_BUDGET,
+    // Opt-in; run with --features xwing.
+    #[cfg(feature = "xwing")]
+    ("xwing", 84 * KB, 66 * KB),
 ];
 
 /// One probe per operation. Each is its own #[inline(never)] frame so that
@@ -82,6 +87,8 @@ const PROBES: &[(&str, fn())] = &[
     ("dsa87", probe_dsa87),
     ("pbkdf", probe_pbkdf),
     ("kem768", probe_kem768),
+    #[cfg(feature = "xwing")]
+    ("xwing", probe_xwing),
 ];
 
 const PROBE_SEED: [u8; MLDSA_SEED_SZ] = [7u8; MLDSA_SEED_SZ];
@@ -147,6 +154,19 @@ fn probe_kem768() {
     let result = kp.get_encapsulator().encapsulate(prk).unwrap();
     let shared = kp.decapsulate(&result.cipher);
     assert_eq!(shared, result.secret, "kem768 secrets disagree");
+}
+
+#[cfg(feature = "xwing")]
+#[inline(never)]
+fn probe_xwing() {
+    use aloecrypt_core::xwing::*;
+    let kp = XWingKeypair::from_seed(&[9u8; XWING_PRIVATE_SEED_SZ]);
+    let result = kp
+        .get_encapsulator()
+        .encapsulate([9u8; XWING_PRK_SEED_SZ])
+        .unwrap();
+    let shared = kp.decapsulate(&result.cipher);
+    assert_eq!(shared, result.secret, "xwing secrets disagree");
 }
 
 /// Child mode: run one operation on a thread with an exact stack size.
