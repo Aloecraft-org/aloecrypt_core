@@ -5,7 +5,7 @@ use data_encoding::BASE32_NOPAD;
 
 // The hash types are used only as HMAC parameters, so the Digest traits
 // themselves are not needed in scope.
-use hmac::{Hmac, KeyInit, Mac};
+use hmac::{Hmac, KeyInit, Mac, SimpleHmac};
 use sha1::Sha1;
 use sha2::{Sha256, Sha512};
 use sha3::{Keccak256, Sha3_256};
@@ -349,14 +349,14 @@ impl IOtpCredential for OtpCredential {
                 mac.finalize().into_bytes().into()
             }
             OtpAlgorithmEnum::SHA3_256 => {
-                let mut mac = Hmac::<Sha3_256>::new_from_slice(secret).unwrap();
+                let mut mac = SimpleHmac::<Sha3_256>::new_from_slice(secret).unwrap();
                 mac.update(&counter_bytes);
                 let mut out = [0u8; 64];
                 out[..32].copy_from_slice(&mac.finalize().into_bytes());
                 out
             }
             OtpAlgorithmEnum::KECCAK256 => {
-                let mut mac = Hmac::<Keccak256>::new_from_slice(secret).unwrap();
+                let mut mac = SimpleHmac::<Keccak256>::new_from_slice(secret).unwrap();
                 mac.update(&counter_bytes);
                 let mut out = [0u8; 64];
                 out[..32].copy_from_slice(&mac.finalize().into_bytes());

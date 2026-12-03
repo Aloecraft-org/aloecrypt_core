@@ -227,8 +227,8 @@ Python ones, status prefix included; `make check_ts` type-checks them under
 
 ## 9. Upstream, and where the stack actually goes
 
-`ml-dsa` and `ml-kem` are now on their first stable releases (0.1.1 and 0.3.2)
-rather than release candidates. The migration is contained: `KeyGen` is gone,
+`ml-dsa` and `ml-kem` are on stable releases (0.1.2 and 0.3.4). The move off
+the release candidates, to 0.1.1 and 0.3.2, was contained: `KeyGen` is gone,
 `SigningKey<P>` replaces the old associated `KeyPair` type, and `from_seed` is
 an inherent method on it. Six private helpers in `src/mldsa.rs` changed.
 
@@ -270,6 +270,9 @@ like the more wasteful option.
 So the pins are worth updating for being out of RC and for costing nothing, not
 for memory. ML-DSA-65 still wants ~274 KB of stack against 520 KB of SRAM, and
 that is the number any embedded design has to plan around.
+
+0.1.2 and 0.3.4 are taken for upstream's constant-time fixes. They are wire
+compatible with 0.1.1 and 0.3.2, and measure the same to within 1 KB.
 
 ## 10. Bugs found and fixed by the first test suite
 

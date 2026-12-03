@@ -371,6 +371,37 @@ fn rfc6238_sha512_vectors() {
     }
 }
 
+// SHA3-256 and Keccak-256 have no RFC vectors. These are the RFC 6238 SHA-1
+// seed run through HMAC-SHA3-256 (Python hashlib) and HMAC-Keccak-256
+// (pycryptodome), both with a hand-written HMAC, so drift in either backend
+// is caught against an implementation that shares no code with ours.
+#[test]
+fn sha3_and_keccak_totp_match_an_independent_implementation() {
+    for (algorithm, vectors) in [
+        (
+            "SHA3-256",
+            [
+                (59u64, "09902588"),
+                (1111111109, "71160356"),
+                (20000000000, "52313640"),
+            ],
+        ),
+        (
+            "KECCAK256",
+            [
+                (59u64, "04841571"),
+                (1111111109, "40997806"),
+                (20000000000, "29602566"),
+            ],
+        ),
+    ] {
+        let c = totp(SEED_SHA1, algorithm);
+        for (time, want) in vectors {
+            assert_eq!(code(c.generate(time), 8), want, "{algorithm} at T={time}");
+        }
+    }
+}
+
 #[test]
 fn totp_codes_are_stable_within_a_step_and_change_across_it() {
     let c = totp(SEED_SHA1, "SHA1");

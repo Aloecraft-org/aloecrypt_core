@@ -21,7 +21,8 @@
 // "did this change make the stack worse", not "will this fit in 520 KB".
 //
 // Measured on x86-64, release profile (opt-level="z", lto, panic="abort"),
-// against ml-dsa 0.1.1 / ml-kem 0.3.2:
+// against ml-dsa 0.1.1 / ml-kem 0.3.2 (0.1.2 / 0.3.4 measure the same to
+// within 1 KB):
 //
 //     ml-kem-768  keygen + encapsulate + decapsulate      ~45 KB
 //     ml-dsa-44   keygen + sign + verify                 ~175 KB

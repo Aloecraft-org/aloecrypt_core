@@ -12,7 +12,7 @@ place of GPG. Sessions, authenticators, aloelite and the RP2350 firmware are
 
 ```sh
 cargo build --lib                      # build.rs merges the schema itself; no prep step
-cargo test                             # 176 tests
+cargo test                             # 178 tests
 cargo run --release --bin align        # integration smoke test
 cargo run --release --bin stackcheck   # stack budget guard (also run --no-default-features)
 make lint                              # schema validation (run before generating)
@@ -129,7 +129,7 @@ nondeterminism. Only reducing peak *live* bytes moves the number.
 | `src/plugin/wire.rs` | Wire decode/encode behind the `plugin` feature; build.rs generates one adapter per export |
 | `plugin/` | `aloecrypt_plugin`: the cdylib that wraps each adapter as an extism export |
 | `guard/noalloc/` | A cdylib with no global allocator; CI links it to keep the minimal profile allocator-free |
-| `tests/` | 176 tests; external vectors where they exist |
+| `tests/` | 178 tests; external vectors where they exist |
 
 ## Testing conventions
 

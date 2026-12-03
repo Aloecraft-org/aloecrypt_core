@@ -2,9 +2,12 @@
 // License: Apache-2.0 (disclaimer at bottom of file)
 use super::hash_api::*;
 
-use hmac::{Hmac, KeyInit, Mac};
+use hmac::{KeyInit, Mac, SimpleHmac};
 use sha3::{Digest, Keccak256};
-type HmacKeccak256 = Hmac<sha3::Keccak256>;
+// SimpleHmac, not Hmac: since sha3 0.12 the Keccak types no longer expose the
+// block-level core that `Hmac` needs. The output is the same HMAC; it is pinned
+// against an independent implementation in tests/symmetric.rs.
+type HmacKeccak256 = SimpleHmac<sha3::Keccak256>;
 
 // pub trait Hashable { fn hashing_material() -> &[u8]; }
 
