@@ -36,6 +36,11 @@ the bindings, and the release ships the .wasm next to them.
   0.11.0, sha3 0.12, sha2 0.11.3. HMAC over SHA3-256 and Keccak-256
   now uses `hmac::SimpleHmac`, which sha3 0.12 requires; its output is
   identical and is now pinned against an independent implementation.
+- chacha20poly1305 0.11, which drops the older generic-array, aead 0.5
+  and cipher 0.4 stack from the build. Ciphertexts are unchanged and
+  are now pinned against an independent implementation. Its `zeroize`
+  feature is enabled so the cipher still wipes its key on drop, which
+  0.10 did by default.
 
 ### Fixed
 

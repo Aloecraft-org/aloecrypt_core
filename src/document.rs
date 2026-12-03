@@ -676,7 +676,7 @@ fn seal_document(
 ) -> AloecryptResult<usize> {
     use chacha20poly1305::{
         ChaCha20Poly1305, Nonce,
-        aead::{AeadInPlace, KeyInit},
+        aead::{AeadInOut, KeyInit},
     };
     let mut writer = EnvelopeWriter::new(out)?;
     writer.add_parts(
@@ -689,8 +689,8 @@ fn seal_document(
     )?;
     let (data, tag_out) = value.split_at_mut(payload.len());
     data.copy_from_slice(payload);
-    let aead = ChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(key));
-    let Ok(tag) = aead.encrypt_in_place_detached(&Nonce::default(), b"", data) else {
+    let aead = ChaCha20Poly1305::new(key.into());
+    let Ok(tag) = aead.encrypt_inout_detached(&Nonce::default(), b"", data.into()) else {
         return err(StatusCodeEnum::BadArgument);
     };
     tag_out.copy_from_slice(&tag);
@@ -731,7 +731,7 @@ fn find_recipient_block<'a>(
 fn open_document(reader: &EnvelopeReader, key: &Hash256, out: &mut [u8]) -> AloecryptResult<usize> {
     use chacha20poly1305::{
         ChaCha20Poly1305, Nonce, Tag,
-        aead::{AeadInPlace, KeyInit},
+        aead::{AeadInOut, KeyInit},
     };
     let Some(value) = reader.find(SectionTagEnum::AeadCipher as u16) else {
         return err(StatusCodeEnum::BadEncoding);
@@ -745,13 +745,16 @@ fn open_document(reader: &EnvelopeReader, key: &Hash256, out: &mut [u8]) -> Aloe
     }
     let (data, tag) = value.split_at(payload_len);
     out[..payload_len].copy_from_slice(data);
-    let aead = ChaCha20Poly1305::new(chacha20poly1305::Key::from_slice(key));
+    let aead = ChaCha20Poly1305::new(key.into());
+    let Ok(tag) = Tag::try_from(tag) else {
+        return err(StatusCodeEnum::BadEncoding);
+    };
     if aead
-        .decrypt_in_place_detached(
+        .decrypt_inout_detached(
             &Nonce::default(),
             b"",
-            &mut out[..payload_len],
-            Tag::from_slice(tag),
+            (&mut out[..payload_len]).into(),
+            &tag,
         )
         .is_err()
     {
