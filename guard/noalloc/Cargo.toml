@@ -9,5 +9,8 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+xwing = ["aloecrypt_core/xwing"]
+
 [dependencies]
 aloecrypt_core = { path = "../..", default-features = false, features = ["slip39_words", "bip39_words"] }

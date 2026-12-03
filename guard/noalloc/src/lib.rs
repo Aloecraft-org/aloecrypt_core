@@ -48,3 +48,16 @@ pub extern "C" fn guard_otp(uri: *const u8, len: usize, now: u64) -> i8 {
 pub extern "C" fn guard_recover(auth: &MlKemSecret, secret: &RecoverySecret) -> u8 {
     RecoverableSecret::recover(*auth, secret)[0]
 }
+
+#[cfg(feature = "xwing")]
+#[unsafe(no_mangle)]
+pub extern "C" fn guard_xwing(
+    seed: &aloecrypt_core::xwing::XWingPrivateSeed,
+    prk: &aloecrypt_core::xwing::XWingPrkSeed,
+) -> bool {
+    let kp = aloecrypt_core::xwing::XWingKeypair::from_seed(seed);
+    match kp.get_encapsulator().encapsulate(*prk) {
+        Ok(r) => kp.decapsulate(&r.cipher) == r.secret,
+        Err(_) => false,
+    }
+}

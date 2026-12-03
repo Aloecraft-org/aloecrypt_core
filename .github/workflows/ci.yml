@@ -37,6 +37,8 @@ jobs:
             flags: "--no-default-features --features slip39_words"
           - name: kdf-host-only
             flags: "--no-default-features --features host_kdf"
+          - name: xwing-only
+            flags: "--no-default-features --features xwing"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -72,11 +74,20 @@ jobs:
         run: >
           cargo build --lib --target ${{ matrix.target }}
           --no-default-features --features slip39_words,bip39_words
+      # X-Wing is opt-in (DESIGN section 2), so it is built here rather than
+      # in the two profiles above.
+      - name: build lib (xwing)
+        run: cargo build --lib --target ${{ matrix.target }} --no-default-features --features xwing
       # The minimal profile has no allocator (DESIGN section 6). A cdylib that
       # declares none fails to link the moment anything pulls in `alloc`.
       - name: links with no allocator
         if: matrix.target == 'wasm32-unknown-unknown'
         run: cargo build -p aloecrypt_noalloc_guard --release --target wasm32-unknown-unknown
+      - name: links with no allocator (xwing)
+        if: matrix.target == 'wasm32-unknown-unknown'
+        run: >
+          cargo build -p aloecrypt_noalloc_guard --release
+          --target wasm32-unknown-unknown --features xwing
 
   # The example binaries link std and seed from the host, so they are host-only.
   # align is the integration smoke test (see Makefile).
@@ -95,6 +106,8 @@ jobs:
         run: cargo test
       - name: test (minimal features)
         run: cargo test --no-default-features
+      - name: test (xwing)
+        run: cargo test --no-default-features --features xwing
       # Builds the packaged tree. Fails if build.rs writes outside OUT_DIR,
       # which would break a crates.io release and read-only checkouts.
       - name: package (verified)
@@ -125,6 +138,8 @@ jobs:
       # the frame the embedded profile actually pays for, so guard it too.
       - name: stack high-water check (embedded KDF profile)
         run: cargo run --release --bin stackcheck --no-default-features
+      - name: stack high-water check (xwing)
+        run: cargo run --release --bin stackcheck --no-default-features --features xwing
 
   # The schema drives Rust, Python and TypeScript. A malformed schema does not
   # necessarily break the Rust build -- a mismatched impls entry silently drops

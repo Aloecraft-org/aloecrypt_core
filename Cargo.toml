@@ -34,6 +34,10 @@ host_kdf = ["argon2/alloc"]
 # an allocator; the aloecrypt_plugin crate in plugin/ enables it and builds the
 # .wasm. Off by default, so no target pays for it.
 plugin = []
+# X-Wing hybrid KEM (ML-KEM-768 + X25519). Opt-in and off by default: it is the
+# one classical primitive in the crate, an exception to the post-quantum-only
+# rule that the owner made on 2026-12-03. See DESIGN sections 2 and 22.
+xwing = ["dep:x-wing"]
 
 # Argon2id in an unoptimized build is slow enough to dominate the test suite,
 # and there is nothing of ours to debug inside it. Optimize just the KDF and
@@ -67,6 +71,11 @@ digest = { version = "0.11.3", default-features = false, features = ["mac"] }
 hmac = { version = "0.13.0", default-features = false }
 sha2 = { version = "0.11.3", default-features = false }
 sha1 = { version = "0.11.0", default-features = false }
+
+# Without x-wing's `zeroize` feature: x-wing 0.1.1 takes `zeroize` with its
+# default features, which turns on zeroize/alloc and breaks the allocator-free
+# build. The wipe belongs to the identity layer anyway (DESIGN section 15).
+x-wing = { version = "0.1.1", default-features = false, optional = true }
 
 data-encoding = { version="2.5", default-features = false }
 

@@ -74,7 +74,8 @@ cargo build --lib --target thumbv8m.main-none-eabihf --no-default-features
 Features: `slip39_words` and `bip39_words` add the mnemonic wordlists (the
 recovery arithmetic works without them), and `host_rng` pulls in `getrandom` for
 the example binaries. All are opt-out; `--no-default-features` builds for every
-supported target.
+supported target. `xwing` is opt-in: it adds the X-Wing hybrid KEM (ML-KEM-768
+plus X25519), the crate's only classical code.
 
 ## Extism plugin
 

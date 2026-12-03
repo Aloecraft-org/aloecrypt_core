@@ -51,7 +51,10 @@ a new warning fails the build.
 this crate — not ECDSA, RSA, X25519 or Ed25519, including verify-only paths. A
 consumer needing to verify a foreign classical chain does it in a separate
 crate. Legacy hash interop is allowed at the *edge*, chosen per use: `OtpAlgorithm`
-carrying SHA-1 for compatibility is the reference example.
+carrying SHA-1 for compatibility is the reference example. The single exception
+is X-Wing (ML-KEM-768 + X25519) behind the opt-in `xwing` feature, which the owner
+approved on 2026-12-03 (DESIGN sections 2 and 22). It stays off by default and
+out of the schema; do not widen it.
 
 **Every feature must be switchable.** `--no-default-features` has to build, for
 every target, and link with no allocator: take new dependencies with

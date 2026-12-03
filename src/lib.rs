@@ -32,6 +32,9 @@ pub mod reedsolomon;
 pub mod rng;
 pub mod shamir;
 pub mod slip39;
+// The one classical primitive, opt-in (DESIGN section 2).
+#[cfg(feature = "xwing")]
+pub mod xwing;
 
 pub mod plugin;
 

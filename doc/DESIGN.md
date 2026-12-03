@@ -37,6 +37,21 @@ crate** with its own dependency graph. The moment `aloecrypt` carries P-256, "PQ
 library" becomes "library that also does P-256" in every dependency audit that
 matters.
 
+### The one exception: X-Wing, opt-in
+
+The owner made one exception on 2026-12-03: the X-Wing hybrid KEM (ML-KEM-768
+plus X25519, section 22), behind the `xwing` feature. The exception is narrow:
+
+- **Off by default.** No default or minimal build contains X25519, so a dependency
+  audit of the default profile still finds no classical asymmetric algorithm.
+- **Hybrid only.** X25519 appears only inside X-Wing's combiner, never as a
+  primitive of its own, and the shared secret holds while ML-KEM-768 holds.
+- **Not on the wire yet.** It is a Rust API only, and in no binding or plugin
+  export, until the schema can gate an export behind a feature.
+
+Nothing else classical comes in under it. ECDSA, RSA, Ed25519 and standalone
+X25519 stay out.
+
 ### Legacy interop at the edges
 
 Interoperability with existing standards is allowed where the standard itself is the
@@ -177,6 +192,9 @@ Feature-gated profiles, so a consumer takes only what it needs:
 - **wordlists** — BIP-39 / SLIP-39 mnemonics. Opt-in; the arithmetic underneath
   (GF(256), Reed–Solomon, share splitting) stays available without them.
 - **std** — host conveniences.
+- **xwing** — the X-Wing hybrid KEM (section 22). Opt-in, the only
+  classical code in the crate, and allocator-free; CI links the noalloc
+  guard with it on.
 - **plugin** — the extism wire adapters, generated from the schema; the
   `aloecrypt_plugin` crate in `plugin/` builds them into the `.wasm` the
   Python and TypeScript bindings load.
@@ -777,6 +795,42 @@ section is `Unsupported`, as everywhere else.
 
 Pinned armored fixtures (`tests/fixtures/signer_44.asc`,
 `recipient_768.asc`) are re-derived byte-for-byte and read back.
+
+## 22. X-Wing
+
+X-Wing (draft-connolly-cfrg-xwing-kem) combines ML-KEM-768 and X25519 under a
+SHA3-256 combiner, for a consumer that wants a classical floor under the
+lattice assumption. It comes from RustCrypto's `x-wing` crate; `src/xwing.rs`
+wraps it in the same shape as the ML-KEM types: `XWingKeypair` from a 32-byte
+seed (the whole X-Wing decapsulation key), `XWingEncapsulator` with
+`try_from_public_key` and `address`, and `encapsulate` drawing its 64 random
+bytes from an `AloeRng` seeded by the caller's 32 bytes.
+
+| | ML-KEM-768 | X-Wing |
+|---|---:|---:|
+| public key | 1184 B | 1216 B |
+| ciphertext | 1088 B | 1120 B |
+| private seed | 64 B | 32 B |
+
+**Cost.** Flash measured on a Cortex-M33 (thumbv8m.main-none-eabihf),
+release profile, as a linked image that runs keygen, encapsulate and
+decapsulate: ML-KEM-768 alone 20.3 KB, X-Wing alone 26.7 KB, both 27.7 KB.
+X-Wing therefore adds about 7.4 KB beside ML-KEM-768. Stack, x86-64 by
+binary search: X-Wing about 66 KB against ML-KEM-768's 47 KB. With the
+feature on, ML-KEM-768's own path also measures about 5 KB higher (52 KB), a
+codegen effect of the two callers sharing the ML-KEM code: turning on
+ml-kem's `hazmat` or `zeroize` alone does not reproduce it. ML-DSA is
+unaffected.
+
+**Not taken: x-wing's `zeroize` feature.** x-wing 0.1.1 depends on `zeroize`
+with its default features, which turns on `zeroize/alloc` and breaks the
+allocator-free build. The guard caught it. The wipe belongs to the identity
+layer anyway (section 15).
+
+**Tested** against the draft's own vectors for key generation and
+decapsulation (`tests/xwing.rs`). Encapsulation is checked by round trip,
+because our seeded `AloeRng` cannot reproduce the vectors' raw 64-byte
+`eseed`.
 
 ## Next
 
